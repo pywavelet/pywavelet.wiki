@@ -1,42 +1,42 @@
-# Meeting Minutes
 
-## 20 Sept ‘24 | Wavelets
 
-### Things to Discuss
+# 20 Sept ‘24 
+
+## Things to Discuss
 - What are the things we need to get done for the paper?
 - How is the JAX/CuPy integration coming along?
 - Code paper – can we migrate to ShowYourWork!
 - Integrate links to scripts for figures, derivations.
 
-### Meeting Notes
+## Meeting Notes
 
 - **Paper**
-- Ollie is happy to move to ShowYourWork!
-- Ollie will work with Giorgio to migrate notes to the new paper draft.
+  - Ollie is happy to move to ShowYourWork!
+  - Ollie will work with Giorgio to migrate notes to the new paper draft.
 
 - **Code**
-- Having it working with GPUs + CuPy would be awesome.
-- Concentrate on writing really good documentation.
-- Avi started working on the kernels.
+  - Having it working with GPUs + CuPy would be awesome.
+  - Concentrate on writing really good documentation.
+  - Avi started working on the kernels.
 
 - **Gaps**
-- Not having to invert a massive matrix will really help in the time-frequency domain.
-- Main ‘science case’ for the paper.
+  - Not having to invert a massive matrix will really help in the time-frequency domain.
+  - Main ‘science case’ for the paper.
 
 - **People to Follow Up** 
-- When Paper Draft is Close to Completion
-- **Matt Digman**: Offer him authorship.
-- **Neil Cornish**: Share + thank him; Ollie will email and mention we've written a Python version, building off Neil’s work.
-- **Sylvain Marsat**
-- **Aaron Johnston (?)**: Worked on this in the past.
-- **Michael Puerrer**: Keen to help with waveform modeling, DINGO.
-- **Michael Katz**: Global fit, wavelets.
+  - When Paper Draft is Close to Completion
+  - **Matt Digman**: Offer him authorship.
+  - **Neil Cornish**: Share + thank him; Ollie will email and mention we've written a Python version, building off Neil’s work.
+  - **Sylvain Marsat**
+  - **Aaron Johnston (?)**: Worked on this in the past.
+  - **Michael Puerrer**: Keen to help with waveform modeling, DINGO.
+  - **Michael Katz**: Global fit, wavelets.
 
-### Next Meeting
-- **Date**: 2 weeks from now (Oct 1st week)
+## Next Meeting
+  - **Date**: 2 weeks from now (Oct 1st week)
 
 
-### Paper Outline
+## Paper Outline
 **Goal**: Max 15-20 pages for the paper draft.
 1. **[All] Introduction**
 2. **[Giorgio] Definition**
