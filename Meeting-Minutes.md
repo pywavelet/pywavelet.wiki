@@ -70,7 +70,7 @@
    - Reduced order basis for WDM
 
 ### Action Items
-- Avi to set up ShowYourWork! for this work.
+- Avi to set up ShowYourWork! for this work. (showyourwork setup pywavelet/pywavelet_paper --overleaf 66ee2484410005d67d983a5e)
 - Avi to take a crack at the CuPy.
 - Avi to look at Ollie's gap-wavelet code.
 - Move this to a new repo in the PyWavelet organization.
