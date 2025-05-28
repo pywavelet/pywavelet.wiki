@@ -188,7 +188,7 @@ This reconstructs the REAL time-domain signal $P[n]$ (and undoes Cnm?)
 
 - If $W_{in}[n, m]$ was the real part of $D_{trans}[n]$, $P[n]$ becomes the real part. 
 
-- If $W_{in}[n,m]$ was the negative imaginary part of $D_{trans}[n]$, then $P[n]$ becomes $-imag$ times the imaginary part (since $W_{in}[n, m] = -\text{Im}(D_{trans}[n]) \implies P[n] = -imag(-\text{Im}(D_{trans}[n])) = \text{Re}(D_{trans}[n])$).
+- If $W_{in}[n, m] = -\text{Im}(D_{trans}[n]$ was the negative imaginary part of $D_{trans}[n]$, then $P[n]$ becomes $\text{Re}(D_{trans}[n])$).
 
 I thnk this is how the time-domain $D_{trans}$ was originally stored.
 
@@ -205,41 +205,40 @@ If $m = 0$ or $m = N_f$:
 
 - For $i_{ind} = 0, 1, \dots, \lfloor N_t/2 \rfloor - 1$:
 
-- Let $i = |m \cdot \lfloor N_t/2 \rfloor - i_{ind}|$
+  - Let $i = |m \cdot \lfloor N_t/2 \rfloor - i_{ind}|$
 
-- Let $ind3 = (2i) \pmod{N_t}$
+  - Let $ind3 = (2i) \pmod{N_t}$
 
-- $$R[i] = R[i] + F_{trans}[ind3] \cdot \Phi[i_{ind}]$$
+  - $$R[i] = R[i] + F_{trans}[ind3] \cdot \Phi[i_{ind}]$$
 
-If $m = N_f$, an additional component is handled for $i_{ind} = \lfloor N_t/2 \rfloor$:
+  - If $m = N_f$, an additional component is handled for $i_{ind} = \lfloor N_t/2 \rfloor$:
 
-- Let $i = |m \cdot \lfloor N_t/2 \rfloor - \lfloor N_t/2 \rfloor|$
+    - Let $i = |m \cdot \lfloor N_t/2 \rfloor - \lfloor N_t/2 \rfloor|$
+
+    - Let $ind3 = 0$
+
+    - $$R[i] = R[i] + F_{trans}[ind3] \cdot \Phi[\lfloor N_t/2 \rfloor]$$
 
 
-- Let $ind3 = 0$
+  - Else ($0 < m < N_f$):
 
-- $$R[i] = R[i] + F_{trans}[ind3] \cdot \Phi[\lfloor N_t/2 \rfloor]$$
+    - Let $ind31_{curr} = (N_t/2 \cdot m) \pmod{N_t}$
 
+    - Let $ind32_{curr} = (N_t/2 \cdot m) \pmod{N_t}$
 
-Else ($0 < m < N_f$):
+- For $i_{ind} = 0, 1, \dots, \lfloor N_t/2 \rfloor - 1$:
 
-- Let $ind31_{curr} = (N_t/2 \cdot m) \pmod{N_t}$
+  - Let $i_1 = N_t/2 \cdot m - i_{ind}$
 
-- Let $ind32_{curr} = (N_t/2 \cdot m) \pmod{N_t}$
+  - Let $i_2 = N_t/2 \cdot m + i_{ind}$
 
-For $i_{ind} = 0, 1, \dots, \lfloor N_t/2 \rfloor - 1$:
+  - Let $ind31 = (ind31_{curr} - i_{ind}) \pmod{N_t}$ (adjusted for negative results: if result is negative, add $N_t$)
 
-- Let $i_1 = N_t/2 \cdot m - i_{ind}$
+  - Let $ind32 = (ind32_{curr} + i_{ind}) \pmod{N_t}$
 
-- Let $i_2 = N_t/2 \cdot m + i_{ind}$
+  - $$R[i_1] = R[i_1] + F_{trans}[ind31] \cdot \Phi[i_{ind}]$$
 
-- Let $ind31 = (ind31_{curr} - i_{ind}) \pmod{N_t}$ (adjusted for negative results: if result is negative, add $N_t$)
-
-- Let $ind32 = (ind32_{curr} + i_{ind}) \pmod{N_t}$
-
-- $$R[i_1] = R[i_1] + F_{trans}[ind31] \cdot \Phi[i_{ind}]$$
-
-- $$R[i_2] = R[i_2] + F_{trans}[ind32] \cdot \Phi[i_{ind}]$$
+  - $$R[i_2] = R[i_2] + F_{trans}[ind32] \cdot \Phi[i_{ind}]$$
 
 
 
@@ -251,8 +250,7 @@ The modulo operator ensures they stay within $[0, N_t-1]$.
 
 Finally, after the loop for $0 < m < N_f$:
 
-
-$$R[N_t/2 \cdot m] = F_{trans}[(N_t/2 \cdot m) \pmod{N_t}] \cdot \Phi[0]$$
+- $$R[N_t/2 \cdot m] = F_{trans}[(N_t/2 \cdot m) \pmod{N_t}] \cdot \Phi[0]$$
 
 This should hopefully get us back to the orginal freq domain signal
 
