@@ -1,6 +1,6 @@
-Understanding the mathematical underpinnings of digital signal processing algorithms like wavelet transforms can be significantly aided by seeing the explicit mathematical formulations. Below, I will provide a detailed explanation of the provided Python code for the forward and inverse wavelet transforms, focusing heavily on the raw LaTeX mathematical expressions implemented in each section.
+Below are some notes I took while trying to backtrack the code to vectorize it. 
 
-For clarity, we denote:
+Notation:
 * $N_f$: Number of frequency bins (`Nf`)
 * $N_t$: Number of time bins (`Nt`)
 * $X_{in}$: Input frequency-domain data (`data` or `freq_strain`)
@@ -12,6 +12,8 @@ For clarity, we denote:
 * $P$: Temporary array for FFT input (`prefactor2s`)
 * $F_{trans}$: Output of FFT (`fft_prefactor2s`)
 * $R$: Reconstructed frequency-domain output (`res`)
+* We use the ONE-SIDED FFT
+
 
 ---
 
