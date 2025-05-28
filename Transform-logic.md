@@ -27,7 +27,10 @@ The forward transform takes frequency-domain input data and converts it into tim
 
 The `transform_wavelet_freq_helper` function initializes the output `wave` array and a temporary array `DX`, then calls the JIT-compiled `__core` function.
 
-The `__core` function iterates through each "frequency bin" $f_{bin}$ from $0$ to $N_f$. For each $f_{bin}$, it performs the following steps:
+The `__core` function iterates through each "frequency bin" $f_{bin}$ from $0$ to $N_f$. 
+
+
+For each $f_{bin}$, it performs the following steps:
 1.  **Prepare for IFFT**: Calls `__fill_wave_1` to populate the temporary array $D$.
 2.  **Inverse Fast Fourier Transform (IFFT)**: Applies the IFFT to $D$.
 3.  **Unpack Results**: Calls `__fill_wave_2` to store the IFFT output $D_{trans}$ into the final output $W$.
@@ -38,6 +41,8 @@ In the code, this is `np.fft.ifft(DX, Nt)`.
 
 ### 2. Preparing for IFFT: `__fill_wave_1`
 
+[code](https://github.com/pywavelet/pywavelet/blob/ad2ec946d3522fe648e0a5c33490c3f3aff2f4df/src/pywavelet/transforms/numpy/forward/from_freq.py#L82)
+
 This function constructs the frequency-domain array $D$ for the current $f_{bin}$ using segments of the input data $X_{in}$ and the phase factors $\Phi$. This process can be interpreted as applying a frequency-domain filter and re-arranging coefficients.
 
 The central index for $D$ (where DC or base frequency components are placed) is $i_{base} = \lfloor N_t/2 \rfloor$.
@@ -47,67 +52,76 @@ The base index for accessing $X_{in}$ related to the current $f_{bin}$ is $jj_{b
 
 If $f_{bin} = 0$ or $f_{bin} = N_f$:
 
-$$D[i_{base}] = \frac{1}{2} \Phi[0] \cdot X_{in}[jj_{base}]$$
+- $$D[i_{base}] = \frac{1}{2} \Phi[0] \cdot X_{in}[jj_{base}]$$
 
 Else ($0 < f_{bin} < N_f$):
 
-$$D[i_{base}] = \Phi[0] \cdot X_{in}[jj_{base}]$$
+- $$D[i_{base}] = \Phi[0] \cdot X_{in}[jj_{base}]$$
 
 **Loop for other components:**
 
 
-A loop iterates for $jj$ from $start = jj_{base} + 1 - \lfloor N_t/2 \rfloor$ to $end = jj_{base} + \lfloor N_t/2 \rfloor - 1$.
+A loop iterates for $jj$ from 
+- $start = jj_{base} + 1 - \lfloor N_t/2 \rfloor$ to 
+- $end = jj_{base} + \lfloor N_t/2 \rfloor - 1$.
 
+This is kindof like doing an np roll... I think?
 
-Within this loop, two critical indices are calculated:
+Within this loop, two indices are calculated:
 
-* $j = |jj - jj_{base}|$ (This indexes into the $\Phi$ array, representing a frequency offset from the center of the current window).
-* $i = i_{base} - jj_{base} + jj$ (This maps the original global index $jj$ to a new local index $i$ within the $D$ array, effectively shifting the data).
+- $j = |jj - jj_{base}|$ 
+   - This indexes into the $\Phi$ array, representing a frequency offset from the center of the current window
+- $i = i_{base} - jj_{base} + jj$ 
+   - This maps the original global index $jj$ to a new local index $i$ within the $D$ array, effectively shifting the data.
 
 **Conditional assignments within the loop:**
 
-If $(f_{bin} = N_f \text{ and } jj > jj_{base})$ or $(f_{bin} = 0 \text{ and } jj < jj_{base})$:
+_First, we deal with Nyquist and 0 fbin_
 
-$$D[i] = 0$$
+If 
+$(f_{bin} = N_f \text{ and } jj > jj_{base})$ 
+or 
+$(f_{bin} = 0 \text{ and } jj < jj_{base})$:
+
+- $$D[i] = 0$$
 
 Else if $j \neq 0$ (i.e., not the center component already handled above):
 
-$$D[i] = \Phi[j] \cdot X_{in}[jj]$$
+- $$D[i] = \Phi[j] \cdot X_{in}[jj]$$
 
-This process effectively creates a windowed and shifted version of the input frequency data, multiplied by the phase factors $\Phi$, preparing it for the IFFT to yield time-domain wavelet coefficients for a specific $f_{bin}$. 
 
-The array $\Phi$ thus acts as the frequency response of an analysis filter.
+This process effectively creates a windowed and shifted version of the input frequency data, multiplied filter $\Phi$, preparing it for the IFFT to yield time-domain wavelet coefficients for a specific $f_{bin}$. 
+
+Surely this can be done using np.roll?! 
+
 
 ### 3. Unpacking IFFT Results: `__fill_wave_2`
 
-This function takes the time-domain IFFT output $D_{trans}$ and unpacks its real and imaginary components into the appropriate locations in the final real-valued wavelet coefficient matrix $W$.
+This function takes the time-domain IFFT output $D_{trans}$ and unpacks its real and imaginary components (the Cnms) into the appropriate locations in the final real-valued wavelet coefficient matrix $W$.
 
 
-If $f_{bin} = 0$: (Low-frequency component, stored in even rows of the first column)
+_0-frequency component, stored in even rows of the first column_
 
-For $n = 0, 2, \dots, N_t-2$:
+If $f_{bin} = 0$: 
+- For $n = 0, 2, \dots, N_t-2$:
+- $$W[n, 0] = \text{Re}(D_{trans}[n]) \cdot \sqrt{2}$$
 
-$$W[n, 0] = \text{Re}(D_{trans}[n]) \cdot \sqrt{2}$$
 
-If $f_{bin} = N_f$: (High-frequency component, stored in odd rows of the first column)
+_Nyquist-frequency component, stored in odd rows of the first column_
+If $f_{bin} = N_f$: 
+- For $n = 0, 2, \dots, N_t-2$:
+- $$W[n+1, 0] = \text{Re}(D_{trans}[n]) \cdot \sqrt{2}$$
 
-For $n = 0, 2, \dots, N_t-2$:
+_Note the use of `n+1` for the row index, **interleaving** with the $f_{bin}=0$ components in the first column_
 
-$$W[n+1, 0] = \text{Re}(D_{trans}[n]) \cdot \sqrt{2}$$
+_Intermediate frequency components_
 
-Note the use of `n+1` for the row index, interleaving with the $f_{bin}=0$ components in the first column.
-
-Else ($0 < f_{bin} < N_f$): (Intermediate frequency components)
-
-For $n = 0, 1, \dots, N_t-1$:
-
-If $(n + f_{bin}) \pmod 2 \neq 0$ (i.e., $n+f_{bin}$ is odd):
-
-$$W[n, f_{bin}] = -\text{Im}(D_{trans}[n])$$
-
-Else ($n+f_{bin}$ is even):
-
-$$W[n, f_{bin}] = \text{Re}(D_{trans}[n])$$
+if ($0 < f_{bin} < N_f$): 
+- For $n = 0, 1, \dots, N_t-1$:
+    - If $(n + f_{bin}) \pmod 2 \neq 0$ (i.e., $n+f_{bin}$ is odd):
+        - $$W[n, f_{bin}] = -\text{Im}(D_{trans}[n])$$
+    - Else ($n+f_{bin}$ is even):
+        - $$W[n, f_{bin}] = \text{Re}(D_{trans}[n])$$
 
 This unpacking scheme stores the real part or the negative imaginary part of the complex time-domain coefficients, depending on the parity (even/odd) of $n+f_{bin}$, into the real-valued wavelet output matrix $W$. 
 
@@ -349,7 +363,22 @@ wave[t, f] =
   \end{cases}
 ```
 
+
+
 This logic handles the separation of real and imaginary parts based on wavelet symmetry properties and ensures that the inverse transform recovers real-valued signals.
+
+```
+     f=1    f=2    f=3    f=4    f=5    ...
+t=0  Re     Re     Re     Re     Re
+t=1  -Im    Im     -Im    Im     -Im
+t=2  Re     Re     Re     Re     Re
+t=3  -Im    Im     -Im    Im     -Im
+...  alternating by parity of (t+f)
+
+
+```
+
+
 
 ---
 
