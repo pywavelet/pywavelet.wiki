@@ -238,5 +238,134 @@ Finally, after the loop for $0 < m < N_f$:
 
 $$R[N_t/2 \cdot m] = F_{trans}[(N_t/2 \cdot m) \pmod{N_t}] \cdot \Phi[0]$$
 
+---
 
+## Vectorized version (forward)
+
+### Inputs
+
+- `data`: A flattened 1D complex array of size `Nf × Nt`, representing frequency-domain data.
+- `Nf`: Number of frequency bins.
+- `Nt`: Number of time bins (assumed even).
+- `phif`: A 1D array of real-valued wavelet filters in the frequency domain.
+- `float_dtype`, `complex_dtype`: Numerical precision settings for outputs.
+
+---
+
+### Step 1: Build `DX` matrix of shape `(Nf+1, Nt)`
+
+We are building a matrix `DX[f, t]` that holds wavelet coefficients in the frequency-time domain. This is indexed by both a frequency index `f ∈ {0, 1, ..., Nf}` and a time index `t ∈ {0, 1, ..., Nt-1}`.
+
+#### a. Center time bin contribution (`t = Nt // 2`)
+
+We extract the central (zero-offset) time bin for each frequency bin:
+
+```math
+DX[f, Nt//2] = φ₀ × data[f × (Nt//2)]
+```
+
+- For edge frequencies `f=0` and `f=Nf`, we divide the result by 2 to account for Hermitian symmetry:
+
+```math
+DX[f, Nt//2] = DX[f, Nt//2] / 2 \quad \text{if } f=0 \text{ or } f=Nf
+```
+
+This populates the central column (time index) of the `DX` matrix.
+
+#### b. Off-center contributions (`t ≠ Nt//2`)
+
+We define a range of offsets:
+
+```python
+offs = jnp.arange(1 - half, half)
+```
+
+This gives the range of time displacements around the central bin (excluding center).
+
+The frequency-time indices for each contribution are:
+
+```math
+jj[f, j] = f × (Nt//2) + offset_j
+ii[j] = Nt//2 + offset_j
+```
+
+Then, we populate `DX[f, ii[j]]` with:
+
+```math
+DX[f, ii[j]] = φ_{|offset_j|} × data[jj[f, j]]
+```
+
+However, for Nyquist (`f = Nf`) and DC (`f = 0`) bins, we zero out invalid contributions (e.g. Nyquist can't support positive offsets and DC can't support negative offsets).
+
+---
+
+### Step 2: Inverse FFT
+
+We perform an inverse FFT along the time axis of the `DX` matrix:
+
+```math
+DXt = IFFT(DX, axis=1)
+```
+
+This gives us a time-series-like structure for each frequency index.
+
+---
+
+### Step 3: Reorganize into Real-Valued Wavelet Matrix
+
+We now build the final `wave` matrix of shape `(Nt, Nf)`, real-valued.
+
+#### a. DC Component (`f=0`)
+
+- Even time indices go to `Re(DXt[0, evens]) × √2`
+- Odd time indices go to `Re(DXt[Nf, evens]) × √2` (Nyquist)
+
+```math
+wave[2n, 0] = √2 × Re(DXt[0, 2n]) \\
+wave[2n+1, 0] = √2 × Re(DXt[Nf, 2n])
+```
+
+This splits the DC and Nyquist contributions between even and odd rows.
+
+#### b. Intermediate frequencies (`1 ≤ f < Nf`)
+
+We extract the real and imaginary parts of `DXt[f, :]`:
+
+```math
+Re = real(DXt[f, :])
+Im = imag(DXt[f, :])
+```
+
+Then, for each `f` and `t`, we apply the wavelet unpacking logic based on parity of `f + t`:
+
+```math
+wave[t, f] = 
+  \begin{cases}
+    -Im[t] & \text{if } f \text{ odd and } t+f \text{ odd} \\
+    +Im[t] & \text{if } f \text{ even and } t+f \text{ odd} \\
+    +Re[t] & \text{otherwise}
+  \end{cases}
+```
+
+This logic handles the separation of real and imaginary parts based on wavelet symmetry properties and ensures that the inverse transform recovers real-valued signals.
+
+---
+
+### Output
+
+We return the transpose:
+
+```python
+return wave.T
+```
+
+This yields a matrix of shape `(Nf, Nt)` with real-valued wavelet-domain coefficients.
+
+---
+
+### Summary
+
+- We construct a `(Nf+1, Nt)` frequency-time representation `DX` using wavelet filter `phif` and the original frequency-domain data.
+- We apply an inverse FFT to convert to the time domain.
+- We unpack the result into a real-valued wavelet matrix using symmetry and parity rules.
 
