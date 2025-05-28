@@ -184,13 +184,13 @@ Else ($0 < m < N_f$):
 
     - $$P[n] = W_{in}[n, m]$$
 
-This reconstructs the REAL time-domain signal $P[n]$. 
+This reconstructs the REAL time-domain signal $P[n]$ (and undoes Cnm?)
 
 - If $W_{in}[n, m]$ was the real part of $D_{trans}[n]$, $P[n]$ becomes the real part. 
 
-If $W_{in}[n,m]$ was the negative imaginary part of $D_{trans}[n]$, then $P[n]$ becomes $j$ times the imaginary part (since $val = -\text{Im}(D_{trans}[n]) \implies P[n] = -j(-\text{Im}(D_{trans}[n])) = j \text{Im}(D_{trans}[n])$).
+- If $W_{in}[n,m]$ was the negative imaginary part of $D_{trans}[n]$, then $P[n]$ becomes $-imag$ times the imaginary part (since $W_{in}[n, m] = -\text{Im}(D_{trans}[n]) \implies P[n] = -imag(-\text{Im}(D_{trans}[n])) = \text{Re}(D_{trans}[n])$).
 
-This is precisely how the complex time-domain $D_{trans}$ was originally stored.
+I thnk this is how the time-domain $D_{trans}$ was originally stored.
 
 
 
