@@ -158,37 +158,35 @@ This function takes the real-valued wavelet coefficients from $W_{in}$ and recon
 
 If $m = 0$:
 
-For $n = 0, 1, \dots, N_t-1$:
+- For $n = 0, 1, \dots, N_t-1$:
 
-$$P[n] = \frac{1}{\sqrt{2}} W_{in}[(2n) \pmod{N_t}, 0]$$
+- $$P[n] = \frac{1}{\sqrt{2}} W_{in}[(2n) \pmod{N_t}, 0]$$
 
 This retrieves the even-indexed rows from the first column of $W_{in}$ and scales them.
 
-If $m = N_f$:
+- If $m = N_f$:
 
-For $n = 0, 1, \dots, N_t-1$:
+- For $n = 0, 1, \dots, N_t-1$:
 
-$$P[n] = \frac{1}{\sqrt{2}} W_{in}[(2n) \pmod{N_t} + 1, 0]$$
+- $$P[n] = \frac{1}{\sqrt{2}} W_{in}[(2n) \pmod{N_t} + 1, 0]$$
 
 This retrieves the odd-indexed rows from the first column of $W_{in}$ and scales them.
 
 Else ($0 < m < N_f$):
 
-For $n = 0, 1, \dots, N_t-1$:
+- For $n = 0, 1, \dots, N_t-1$:
 
-Let $val = W_{in}[n, m]$
+  - If $(n + m) \pmod 2 \neq 0$ (i.e., $n+m$ is odd):
 
-If $(n + m) \pmod 2 \neq 0$ (i.e., $n+m$ is odd):
+    - $$P[n] = -imag \cdot W_{in}[n, m]$$
 
-$$P[n] = -j \cdot val$$
+  - Else ($n+m$ is even):
 
-Else ($n+m$ is even):
+    - $$P[n] = W_{in}[n, m]$$
 
-$$P[n] = val$$
+This reconstructs the REAL time-domain signal $P[n]$. 
 
-This reconstructs the complex time-domain signal $P[n]$. 
-
-If $W_{in}[n, m]$ was the real part of $D_{trans}[n]$, $P[n]$ becomes the real part. 
+- If $W_{in}[n, m]$ was the real part of $D_{trans}[n]$, $P[n]$ becomes the real part. 
 
 If $W_{in}[n,m]$ was the negative imaginary part of $D_{trans}[n]$, then $P[n]$ becomes $j$ times the imaginary part (since $val = -\text{Im}(D_{trans}[n]) \implies P[n] = -j(-\text{Im}(D_{trans}[n])) = j \text{Im}(D_{trans}[n])$).
 
