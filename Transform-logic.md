@@ -17,8 +17,9 @@ Notation:
 
 ---
 
-## Forward Wavelet Transform
+## Numpy Freq-Wavelet Forward Transform
 
+[Code](https://github.com/pywavelet/pywavelet/blob/main/src/pywavelet/transforms/numpy/forward/from_freq.py)
 The forward transform takes frequency-domain input data and converts it into time-frequency wavelet coefficients.
 
 ### 1. Overall Structure: `transform_wavelet_freq_helper` and `__core`
@@ -80,7 +81,6 @@ The array $\Phi$ thus acts as the frequency response of an analysis filter.
 
 This function takes the time-domain IFFT output $D_{trans}$ and unpacks its real and imaginary components into the appropriate locations in the final real-valued wavelet coefficient matrix $W$.
 
-Let $\sqrt{2}$ be denoted by $\sqrt{2}$.
 
 If $f_{bin} = 0$: (Low-frequency component, stored in even rows of the first column)
 
@@ -114,8 +114,9 @@ I think Matt+Cornish did this for efficient storage of real-valued coefficients.
 
 ---
 
-## Inverse Wavelet Transform
+## NumPy Wavelet-Freq Inverse Transform
 
+[Code](https://github.com/pywavelet/pywavelet/blob/main/src/pywavelet/transforms/numpy/inverse/to_freq.py)
 The inverse transform reconstructs the original frequency-domain data from the wavelet coefficients.
 
 ### 1. Overall Structure: `inverse_wavelet_freq_helper_fast` and `__core`
