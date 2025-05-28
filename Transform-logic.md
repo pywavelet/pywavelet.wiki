@@ -20,6 +20,7 @@ Notation:
 ## Numpy Freq-Wavelet Forward Transform
 
 [Code](https://github.com/pywavelet/pywavelet/blob/main/src/pywavelet/transforms/numpy/forward/from_freq.py)
+
 The forward transform takes frequency-domain input data and converts it into time-frequency wavelet coefficients.
 
 ### 1. Overall Structure: `transform_wavelet_freq_helper` and `__core`
@@ -117,6 +118,7 @@ I think Matt+Cornish did this for efficient storage of real-valued coefficients.
 ## NumPy Wavelet-Freq Inverse Transform
 
 [Code](https://github.com/pywavelet/pywavelet/blob/main/src/pywavelet/transforms/numpy/inverse/to_freq.py)
+
 The inverse transform reconstructs the original frequency-domain data from the wavelet coefficients.
 
 ### 1. Overall Structure: `inverse_wavelet_freq_helper_fast` and `__core`
@@ -369,3 +371,77 @@ This yields a matrix of shape `(Nf, Nt)` with real-valued wavelet-domain coeffic
 - We apply an inverse FFT to convert to the time domain.
 - We unpack the result into a real-valued wavelet matrix using symmetry and parity rules.
 
+
+### Key Difference: Including Nyquist Bin in vectorized form 
+
+In the non-vectorized form, handling the Nyquist bin (f = Nf) is often done manually or treated as a special case. 
+But in the vectorized form:
+
+    - We handle DC at f = 0
+    - We handle Nyquist at f = Nf
+    - So we explicitly allocate DX with shape (Nf + 1, Nt) to store both
+
+This allows clean and uniform handling of both edge cases within the same vectorized operations, without conditionals scattered throughout the code.
+
+**Why it's needed:**
+
+Later in the code, we do:
+
+```python
+wave = wave.at[odds, 0].set(jnp.real(DXt[Nf, evens]) * sqrt2)
+```
+
+This is using the Nyquist bin (which lives at index Nf in DXt). So DX must have size Nf + 1 in the frequency dimension in order to store that.
+
+**Conceptually:**
+
+    - DX[0, :] → DC bin
+    - DX[1:Nf, :] → regular frequency bins
+    - DX[Nf, :] → Nyquist bin
+
+This avoids slicing or appending separately and makes FFT/IFFT calls easier to vectorize.
+
+
+HENCE, The shape is DX ∈ {(Nf+1) × Nt} because:
+    - We include one extra row for the Nyquist bin.
+    - This is required to unpack the transform correctly into real-valued signals, especially when separating DC and Nyquist contributions across even/odd time indices.
+
+
+## Comparing vectorized and non-vectorized
+
+| Feature	| Non-Vectorized	| Vectorized|
+|----|----|----|
+|DX shape	| (Nf, Nt)	|(Nf + 1, Nt)| 
+|Frequency bins in DX	| f = 0 to Nf-1	|f = 0 to Nf (includes Nyquist bin)|
+|Handles DC (f = 0)	| Special-case or part of loop	| DX[0, :]|
+|Handles Nyquist (f = Nf)	| Often handled separately or ignored	| DX[Nf, :]|
+|Time offset placement (j)	| Loop over j = -Nt//2 ... Nt//2	|Vectorized as full range at once|
+|Symmetry-aware filter placement	| Manual index logic	| offs, jj, ii vectorized assignments|
+|Frequency-time index coupling	| Explicit nested loops	| Computed with broadcasting/matrix ops|
+|IFFT	| ifft(DX, axis=1)	| Same — just over extra row|
+
+
+
+Non-vectorized 
+```
+        time →
+freq  ┌────────────────────────────────┐
+ ↓    │                                │
+ f=0  │      DC contribution           │
+ f=1  │      phif[±j] * data[...]      │
+ ...  │            ...                 │
+ f=Nf-1│     upper freq only           │
+      └────────────────────────────────┘
+```
+
+Vectorized:
+```
+        time →
+freq  ┌────────────────────────────────┐
+ ↓    │                                │
+ f=0  │      DC contribution           │
+ f=1  │      phif[±j] * data[...]      │
+ ...  │            ...                 │
+ f=Nf │      Nyquist bin               │
+      └────────────────────────────────┘
+```
