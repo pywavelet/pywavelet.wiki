@@ -1,4 +1,4 @@
-# Relating code and maths
+# Frequency-to-WDM forward and backward transforms
 
 Here are some notes about the relation between the numpy frequency-domain to WDM forward and backward transform.
 They are messy and need to be updated!
